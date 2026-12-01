@@ -3,16 +3,16 @@ package org.bitbucket.openisoj2.postilion;
 import java.nio.charset.Charset;
 import java.nio.charset.spi.CharsetProvider;
 
-import javax.rmi.CORBA.Util;
-
 import org.bitbucket.openisoj2.core.FieldDescriptor;
 import org.bitbucket.openisoj2.core.IField;
+import org.bitbucket.openisoj2.core.IFieldDescriptor;
 import org.bitbucket.openisoj2.core.Iso8583;
 import org.bitbucket.openisoj2.core.Template;
 import org.bitbucket.openisoj2.core.exceptions.UnknownFieldException;
 import org.bitbucket.openisoj2.core.fieldvalidator.FieldValidators;
 import org.bitbucket.openisoj2.core.formatter.BinaryFormatter;
 import org.bitbucket.openisoj2.core.lengthformatters.VariableLengthFormatter;
+import org.bitbucket.openisoj2.postilion.fields.*;
 import org.bitbucket.openisoj2.postilion.structdata.StructuredData;
 
 public class Iso8583Postilion extends Iso8583
@@ -26,10 +26,28 @@ public class Iso8583Postilion extends Iso8583
 		_template = getDefaultTemplate();
 		try
 		{
+			// an..11, LLVAR
+			_template.put(Bit._032_ACQUIRING_INST_ID_CODE, FieldDescriptor
+					.getAsciiVar(2, 11, FieldValidators.getAn()));
+			_template.put(Bit._033_FORWARDING_INT_ID_CODE, FieldDescriptor
+					.getAsciiVar(2, 11, FieldValidators.getAn()));
 			_template.put(Bit._037_RETRIEVAL_REF_NUM, FieldDescriptor
 					.getAsciiFixed(12, FieldValidators.getAnsp()));
 			_template.put(Bit._038_AUTH_ID_RESPONSE, FieldDescriptor
 					.getAsciiFixed(6, FieldValidators.getAnp()));
+			// a3 or n3
+			_template.put(Bit._049_TRAN_CURRENCY_CODE, FieldDescriptor
+					.getAsciiFixed(3, FieldValidators.getAn()));
+			_template.put(Bit._050_SETTLEMENT_CURRENCY_CODE, FieldDescriptor
+					.getAsciiFixed(3, FieldValidators.getAn()));
+			// an42
+			_template.put(Bit._090_ORIGINAL_DATA_ELEMENTS, FieldDescriptor
+					.getAsciiFixed(42, FieldValidators.getAn()));
+			// ans..99999, LLLLLVAR - carries binary key and PIN block data
+			_template.put(Bit._110_ENCRYPTION_DATA,
+					new FieldDescriptor(new VariableLengthFormatter(5, 99999),
+							FieldValidators.getNone(), new AsciiFormatter(
+									"windows-1256"), null, null));
 			_template
 					.put(Bit._123_POS_DATA_CODE,
 							FieldDescriptor.getAsciiVar(3, 15,
@@ -72,12 +90,26 @@ public class Iso8583Postilion extends Iso8583
 
 	public class Bit extends Iso8583.Bit
 	{
+		public static final int	_110_ENCRYPTION_DATA		= 110;
 		public static final int	_123_POS_DATA_CODE			= 123;
 		public static final int	_127_POSTILION_PRIVATE_BITS	= 127;
 	}
 
 	public class MsgType extends Iso8583.MsgType
 	{
+		public static final int	_0101_AUTH_REQ_REP				= 0x0101;
+		public static final int	_0121_AUTH_ADV_REP				= 0x0121;
+		public static final int	_0301_ACQUIRER_FILE_UPDATE_REQ_REP	= 0x0301;
+		public static final int	_0321_ACQUIRER_FILE_UPDATE_ADV_REP	= 0x0321;
+		public static final int	_0323_ISSUER_FILE_UPDATE_ADV_REP	= 0x0323;
+		public static final int	_0401_ACQUIRER_REV_REQ_REP		= 0x0401;
+		public static final int	_0501_ACQUIRER_RECONCILE_REQ_REP	= 0x0501;
+		public static final int	_0502_ISSUER_RECONCILE_REQ		= 0x0502;
+		public static final int	_0503_ISSUER_RECONCILE_REQ_REP	= 0x0503;
+		public static final int	_0512_ISSUER_RECONCILE_REQ_RSP	= 0x0512;
+		public static final int	_0522_ISSUER_RECONCILE_ADV		= 0x0522;
+		public static final int	_0523_ISSUER_RECONCILE_ADV_REP	= 0x0523;
+		public static final int	_0532_ISSUER_RECONCILE_ADV_RSP	= 0x0532;
 		public static final int	_9120_AUTH_NOTIF				= 0x9120;
 		public static final int	_9121_AUTH_NOTIF_REP			= 0x9121;
 		public static final int	_9130_AUTH_NOTIF_RSP			= 0x9130;
@@ -137,7 +169,26 @@ public class Iso8583Postilion extends Iso8583
 		public static final int	_038_ADDITIONAL_POS_DATA_CODE		= 38;
 		public static final int	_039_ORIGINAL_RSP_CODE				= 39;
 		public static final int	_040_TRANSACTION_REFERENCE			= 40;
+		public static final int	_041_ORIGINATING_REMOTE_ADDRESS		= 41;
 		public static final int	_042_TRANSACTION_NUMBER				= 42;
+		public static final int	_043_ROUTING_NETWORK_ID				= 43;
+		public static final int	_044_EXTENDED_CARD_ACC_TERM_ID		= 44;
+		public static final int	_045_EXTENDED_CARD_ACC_ID_CODE		= 45;
+		public static final int	_046_ORIGINAL_CARD_ACC_TERM_ID		= 46;
+		public static final int	_047_ORIGINAL_CARD_ACC_ID_CODE		= 47;
+		public static final int	_048_DYNAMIC_CURRENCY_CONVERSION_STATUS_CODE		= 48;
+		public static final int	_049_CARD_ACCEPTOR_ADDITIONAL_DATA		            = 49;
+		public static final int	_050_CARD_APPLICATION_PROFILE		                = 50;
+		public static final int	_051_EXTENDED_AUTHORIZATION_ID_RESPONSE		        = 51;
+		public static final int	_052_ADDITIONAL_TOTALS		                        = 52;
+		public static final int	_053_RECONCILIATION_ID		                        = 53;
+		public static final int	_054_CARD_ACCEPTOR_TERMINAL_GROUP_ID		        = 54;
+		public static final int	_055_DESTINATION_CARD_ACCEPTOR_TERMINAL_ID_CODE		= 55;
+		public static final int	_056_DESTINATION_CARD_ACCEPTOR_ID_CODE		        = 56;
+		public static final int	_057_DESTINATION_ACQUIRING_INST_ID_CODE		        = 57;
+		public static final int	_058_CORRELATION_ID		                            = 58;
+		public static final int	_059_PAYMENT_TOKEN_IDENTIFIER		                = 59;
+		public static final int	_060_DISTRIBUTED_CONTEXT		                    = 60;
 
 	}
 
@@ -192,6 +243,13 @@ public class Iso8583Postilion extends Iso8583
 
 	public byte[] toMsg2() throws Exception
 	{
+		// field 127 is only sent when it holds at least one private field
+		if (!_postilionPrivateFields.hasFields())
+		{
+			clearField(Bit._127_POSTILION_PRIVATE_BITS);
+			return super.toMsg();
+		}
+
 		byte[] privateFields = _postilionPrivateFields.toMsg();
 
 		BinaryFormatter binFormatter = new BinaryFormatter();
@@ -226,6 +284,8 @@ public class Iso8583Postilion extends Iso8583
 	public void clearPrivateField(int privateField)
 	{
 		_postilionPrivateFields.clearField(privateField);
+		if (!_postilionPrivateFields.hasFields())
+			clearField(Bit._127_POSTILION_PRIVATE_BITS);
 	}
 
 	public void setPrivate(int privateField, String value) throws Exception
@@ -285,16 +345,448 @@ public class Iso8583Postilion extends Iso8583
 		set(Iso8583.Bit._090_ORIGINAL_DATA_ELEMENTS, unpacked);
 	}
 
+	/**
+	 * @return the subfields of field 127.3, or null if the field is not set
+	 */
+	public RoutingInformation getRoutingInformation() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._003_ROUTING_INF0))
+			return null;
+		return new RoutingInformation(getPrivate(PrivateBits._003_ROUTING_INF0));
+	}
+
+	public void setRoutingInformation(RoutingInformation routingInformation) throws Exception
+	{
+		clearPrivateField(PrivateBits._003_ROUTING_INF0);
+		setPrivate(PrivateBits._003_ROUTING_INF0, routingInformation.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.4, or null if the field is not set
+	 */
+	public PosData getPosData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._004_POS_DATA))
+			return null;
+		return new PosData(getPrivate(PrivateBits._004_POS_DATA));
+	}
+
+	public void setPosData(PosData posData) throws Exception
+	{
+		clearPrivateField(PrivateBits._004_POS_DATA);
+		setPrivate(PrivateBits._004_POS_DATA, posData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.5, or null if the field is not set
+	 */
+	public ServiceStationData getServiceStationData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._005_SERVICE_STATION_DATA))
+			return null;
+		return new ServiceStationData(getPrivate(PrivateBits._005_SERVICE_STATION_DATA));
+	}
+
+	public void setServiceStationData(ServiceStationData serviceStationData) throws Exception
+	{
+		clearPrivateField(PrivateBits._005_SERVICE_STATION_DATA);
+		setPrivate(PrivateBits._005_SERVICE_STATION_DATA, serviceStationData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.6, or null if the field is not set
+	 */
+	public AuthorizationProfile getAuthorizationProfile() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._006_AUTH_PROFILE))
+			return null;
+		return new AuthorizationProfile(getPrivate(PrivateBits._006_AUTH_PROFILE));
+	}
+
+	public void setAuthorizationProfile(AuthorizationProfile authorizationProfile) throws Exception
+	{
+		clearPrivateField(PrivateBits._006_AUTH_PROFILE);
+		setPrivate(PrivateBits._006_AUTH_PROFILE, authorizationProfile.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.7, or null if the field is not set
+	 */
+	public CheckData getCheckData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._007_CHECK_DATA))
+			return null;
+		return new CheckData(getPrivate(PrivateBits._007_CHECK_DATA));
+	}
+
+	public void setCheckData(CheckData checkData) throws Exception
+	{
+		clearPrivateField(PrivateBits._007_CHECK_DATA);
+		setPrivate(PrivateBits._007_CHECK_DATA, checkData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.13, or null if the field is not set
+	 */
+	public PosGeographicData getPosGeographicData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._013_POS_GEO_DATA))
+			return null;
+		return new PosGeographicData(getPrivate(PrivateBits._013_POS_GEO_DATA));
+	}
+
+	public void setPosGeographicData(PosGeographicData posGeographicData) throws Exception
+	{
+		clearPrivateField(PrivateBits._013_POS_GEO_DATA);
+		setPrivate(PrivateBits._013_POS_GEO_DATA, posGeographicData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.15, or null if the field is not set
+	 */
+	public AddressVerificationData getAddressVerificationData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._015_ADDRESS_VERIFICATION_DATA))
+			return null;
+		return new AddressVerificationData(getPrivate(PrivateBits._015_ADDRESS_VERIFICATION_DATA));
+	}
+
+	public void setAddressVerificationData(AddressVerificationData addressVerificationData) throws Exception
+	{
+		clearPrivateField(PrivateBits._015_ADDRESS_VERIFICATION_DATA);
+		setPrivate(PrivateBits._015_ADDRESS_VERIFICATION_DATA, addressVerificationData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.19, or null if the field is not set
+	 */
+	public BankDetails getBankDetails() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._019_BANK_DETAILS))
+			return null;
+		return new BankDetails(getPrivate(PrivateBits._019_BANK_DETAILS));
+	}
+
+	public void setBankDetails(BankDetails bankDetails) throws Exception
+	{
+		clearPrivateField(PrivateBits._019_BANK_DETAILS);
+		setPrivate(PrivateBits._019_BANK_DETAILS, bankDetails.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.23, or null if the field is not set
+	 */
+	public PayeeNameAndAddress getPayeeNameAndAddress() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._023_PAYEE_NAME_ADDRESS))
+			return null;
+		return new PayeeNameAndAddress(getPrivate(PrivateBits._023_PAYEE_NAME_ADDRESS));
+	}
+
+	public void setPayeeNameAndAddress(PayeeNameAndAddress payeeNameAndAddress) throws Exception
+	{
+		clearPrivateField(PrivateBits._023_PAYEE_NAME_ADDRESS);
+		setPrivate(PrivateBits._023_PAYEE_NAME_ADDRESS, payeeNameAndAddress.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.25, or null if the field is not set
+	 */
+	public IccData getIccData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._025_ICC_DATA))
+			return null;
+		return new IccData(getPrivate(PrivateBits._025_ICC_DATA));
+	}
+
+	public void setIccData(IccData iccData) throws Exception
+	{
+		clearPrivateField(PrivateBits._025_ICC_DATA);
+		setPrivate(PrivateBits._025_ICC_DATA, iccData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.29, or null if the field is not set
+	 */
+	public Secure3DData getSecure3DData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._029_3D_SECURE_DATA))
+			return null;
+		return new Secure3DData(getPrivate(PrivateBits._029_3D_SECURE_DATA));
+	}
+
+	public void setSecure3DData(Secure3DData secure3DData) throws Exception
+	{
+		clearPrivateField(PrivateBits._029_3D_SECURE_DATA);
+		setPrivate(PrivateBits._029_3D_SECURE_DATA, secure3DData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.32, or null if the field is not set
+	 */
+	public UcafData getUcafData() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._032_UCAF_DATA))
+			return null;
+		return new UcafData(getPrivate(PrivateBits._032_UCAF_DATA));
+	}
+
+	public void setUcafData(UcafData ucafData) throws Exception
+	{
+		clearPrivateField(PrivateBits._032_UCAF_DATA);
+		setPrivate(PrivateBits._032_UCAF_DATA, ucafData.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.34, or null if the field is not set
+	 */
+	public AccountTypeQualifiers getAccountTypeQualifiers() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._034_ACC_TYPE_QUALIFIERS))
+			return null;
+		return new AccountTypeQualifiers(getPrivate(PrivateBits._034_ACC_TYPE_QUALIFIERS));
+	}
+
+	public void setAccountTypeQualifiers(AccountTypeQualifiers accountTypeQualifiers) throws Exception
+	{
+		clearPrivateField(PrivateBits._034_ACC_TYPE_QUALIFIERS);
+		setPrivate(PrivateBits._034_ACC_TYPE_QUALIFIERS, accountTypeQualifiers.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.38, or null if the field is not set
+	 */
+	public AdditionalPosDataCode getAdditionalPosDataCode() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._038_ADDITIONAL_POS_DATA_CODE))
+			return null;
+		return new AdditionalPosDataCode(getPrivate(PrivateBits._038_ADDITIONAL_POS_DATA_CODE));
+	}
+
+	public void setAdditionalPosDataCode(AdditionalPosDataCode additionalPosDataCode) throws Exception
+	{
+		clearPrivateField(PrivateBits._038_ADDITIONAL_POS_DATA_CODE);
+		setPrivate(PrivateBits._038_ADDITIONAL_POS_DATA_CODE, additionalPosDataCode.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.40, or null if the field is not set
+	 */
+	public TransactionReference getTransactionReference() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._040_TRANSACTION_REFERENCE))
+			return null;
+		return new TransactionReference(getPrivate(PrivateBits._040_TRANSACTION_REFERENCE));
+	}
+
+	public void setTransactionReference(TransactionReference transactionReference) throws Exception
+	{
+		clearPrivateField(PrivateBits._040_TRANSACTION_REFERENCE);
+		setPrivate(PrivateBits._040_TRANSACTION_REFERENCE, transactionReference.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.48, or null if the field is not set
+	 */
+	public DccStatusCode getDccStatusCode() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._048_DYNAMIC_CURRENCY_CONVERSION_STATUS_CODE))
+			return null;
+		return new DccStatusCode(getPrivate(PrivateBits._048_DYNAMIC_CURRENCY_CONVERSION_STATUS_CODE));
+	}
+
+	public void setDccStatusCode(DccStatusCode dccStatusCode) throws Exception
+	{
+		clearPrivateField(PrivateBits._048_DYNAMIC_CURRENCY_CONVERSION_STATUS_CODE);
+		setPrivate(PrivateBits._048_DYNAMIC_CURRENCY_CONVERSION_STATUS_CODE, dccStatusCode.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.60, or null if the field is not set
+	 */
+	public DistributedContext getDistributedContext() throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._060_DISTRIBUTED_CONTEXT))
+			return null;
+		return new DistributedContext(getPrivate(PrivateBits._060_DISTRIBUTED_CONTEXT));
+	}
+
+	public void setDistributedContext(DistributedContext distributedContext) throws Exception
+	{
+		clearPrivateField(PrivateBits._060_DISTRIBUTED_CONTEXT);
+		setPrivate(PrivateBits._060_DISTRIBUTED_CONTEXT, distributedContext.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 22, or null if the field is not set
+	 */
+	public PosEntryMode getPosEntryMode() throws Exception
+	{
+		if (!isFieldSet(Bit._022_POS_ENTRY_MODE))
+			return null;
+		return new PosEntryMode(get(Bit._022_POS_ENTRY_MODE));
+	}
+
+	public void setPosEntryMode(PosEntryMode posEntryMode) throws Exception
+	{
+		clearField(Bit._022_POS_ENTRY_MODE);
+		set(Bit._022_POS_ENTRY_MODE, posEntryMode.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 40, or null if the field is not set
+	 */
+	public ServiceRestrictionCode getServiceRestrictionCode() throws Exception
+	{
+		if (!isFieldSet(Bit._040_SERVICE_RESTRICTION_CODE))
+			return null;
+		return new ServiceRestrictionCode(get(Bit._040_SERVICE_RESTRICTION_CODE));
+	}
+
+	public void setServiceRestrictionCode(ServiceRestrictionCode serviceRestrictionCode) throws Exception
+	{
+		clearField(Bit._040_SERVICE_RESTRICTION_CODE);
+		set(Bit._040_SERVICE_RESTRICTION_CODE, serviceRestrictionCode.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 57, or null if the field is not set
+	 */
+	public AuthorizationLifeCycleCode getAuthorizationLifeCycleCode() throws Exception
+	{
+		if (!isFieldSet(Bit._057_AUTHORISATION_LIFE_CYCLE))
+			return null;
+		return new AuthorizationLifeCycleCode(get(Bit._057_AUTHORISATION_LIFE_CYCLE));
+	}
+
+	public void setAuthorizationLifeCycleCode(AuthorizationLifeCycleCode authorizationLifeCycleCode) throws Exception
+	{
+		clearField(Bit._057_AUTHORISATION_LIFE_CYCLE);
+		set(Bit._057_AUTHORISATION_LIFE_CYCLE, authorizationLifeCycleCode.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 95, or null if the field is not set
+	 */
+	public ReplacementAmounts getReplacementAmounts() throws Exception
+	{
+		if (!isFieldSet(Bit._095_REPLACEMENT_AMOUNTS))
+			return null;
+		return new ReplacementAmounts(get(Bit._095_REPLACEMENT_AMOUNTS));
+	}
+
+	public void setReplacementAmounts(ReplacementAmounts replacementAmounts) throws Exception
+	{
+		clearField(Bit._095_REPLACEMENT_AMOUNTS);
+		set(Bit._095_REPLACEMENT_AMOUNTS, replacementAmounts.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 123, or null if the field is not set
+	 */
+	public PosDataCode getPosDataCode() throws Exception
+	{
+		if (!isFieldSet(Bit._123_POS_DATA_CODE))
+			return null;
+		return new PosDataCode(get(Bit._123_POS_DATA_CODE));
+	}
+
+	public void setPosDataCode(PosDataCode posDataCode) throws Exception
+	{
+		clearField(Bit._123_POS_DATA_CODE);
+		set(Bit._123_POS_DATA_CODE, posDataCode.toMsg());
+	}
+
+	/**
+	 * @return the subfields of field 127.49, or null if the field is not set
+	 */
+	public CardAcceptorAdditionalData getCardAcceptorAdditionalData()
+			throws Exception
+	{
+		if (!isPrivateFieldSet(PrivateBits._049_CARD_ACCEPTOR_ADDITIONAL_DATA))
+			return null;
+		return new CardAcceptorAdditionalData(
+				getPrivate(PrivateBits._049_CARD_ACCEPTOR_ADDITIONAL_DATA));
+	}
+
+	public void setCardAcceptorAdditionalData(
+			CardAcceptorAdditionalData cardAcceptorAdditionalData)
+			throws Exception
+	{
+		clearPrivateField(PrivateBits._049_CARD_ACCEPTOR_ADDITIONAL_DATA);
+		setPrivate(PrivateBits._049_CARD_ACCEPTOR_ADDITIONAL_DATA,
+				cardAcceptorAdditionalData.pack());
+	}
+
+	/**
+	 * @return the accounts held in field 48 of the response to a linked
+	 *         account inquiry, or null if the field is not set
+	 */
+	public LinkedAccounts getLinkedAccounts() throws Exception
+	{
+		if (!isFieldSet(Bit._048_ADDITIONAL_DATA))
+			return null;
+		return new LinkedAccounts(get(Bit._048_ADDITIONAL_DATA));
+	}
+
+	public void setLinkedAccounts(LinkedAccounts linkedAccounts)
+			throws Exception
+	{
+		clearField(Bit._048_ADDITIONAL_DATA);
+		set(Bit._048_ADDITIONAL_DATA, linkedAccounts.toMsg());
+	}
+
+	/**
+	 * @return the mini-statement held in field 48, or null if the field is
+	 *         not set
+	 */
+	public MiniStatement getMiniStatement() throws Exception
+	{
+		if (!isFieldSet(Bit._048_ADDITIONAL_DATA))
+			return null;
+		return MiniStatement.parse(get(Bit._048_ADDITIONAL_DATA));
+	}
+
+	public void setMiniStatement(MiniStatement miniStatement) throws Exception
+	{
+		clearField(Bit._048_ADDITIONAL_DATA);
+		set(Bit._048_ADDITIONAL_DATA, miniStatement.toMsg());
+	}
+
 	@Override
 	protected String toString(int field, String prefix) throws Exception
 	{
 		if (field == Bit._127_POSTILION_PRIVATE_BITS)
 		{
-
-			return _postilionPrivateFields.toString();
+			String privateFields = _postilionPrivateFields.display(prefix + "   ");
+			if (privateFields.length() == 0)
+				return prefix + "   127 [no private fields set]";
+			return privateFields;
 		}
 
-		return super.toString(field, prefix);
+		return fixLengthType(field, super.toString(field, prefix));
+	}
+
+	/**
+	 * The core library derives the length type shown for a variable length
+	 * field (e.g. L2Var) from the maximum length of the field, which is wrong
+	 * for fields such as 123 (an15, LLLVAR). This replaces it with the number
+	 * of length digits that are actually packed.
+	 */
+	private String fixLengthType(int field, String line)
+	{
+		IFieldDescriptor descriptor = template.get(field);
+		if (descriptor == null)
+			return line;
+		int lengthOfLength = descriptor.getLengthFormatter()
+				.getLengthOfLengthIndicator();
+		int start = line.indexOf('[') + 1;
+		if (lengthOfLength <= 0 || lengthOfLength > 9 || start == 0
+				|| !line.startsWith("Var", start + 2)
+				|| line.charAt(start) != 'L')
+			return line;
+		return line.substring(0, start + 1) + lengthOfLength
+				+ line.substring(start + 2);
 	}
 
 }

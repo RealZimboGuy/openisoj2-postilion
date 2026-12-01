@@ -1,6 +1,6 @@
 # What is this
 
-OpenIsoJ2 Postilion extension is a flexible framework for building an ISO 8583 message.
+OpenIsoJ2 Postilion java library is a flexible framework for building an ISO 8583 message.
 
 
 Please contact for any pull requests/bugs/improvements etc.
@@ -12,7 +12,7 @@ Please contact for any pull requests/bugs/improvements etc.
     <dependency>
       <groupId>org.bitbucket.openisoj2</groupId>
       <artifactId>openisoj2-postilion</artifactId>
-      <version>2.0.1-RELEASE</version>
+      <version>2.1.0-RELEASE</version>
     </dependency>
     
 

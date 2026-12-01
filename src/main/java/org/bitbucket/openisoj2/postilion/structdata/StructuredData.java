@@ -1,116 +1,156 @@
 package org.bitbucket.openisoj2.postilion.structdata;
 
-import java.util.HashMap;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.Charset;
 import java.util.LinkedHashMap;
 
+/**
+ * Field 127.22 - Structured data, a list of key/value pairs.
+ * <p>
+ * Each key and each value is packed as a one digit count of the length
+ * digits, the length, and then the data. Lengths count the bytes of the data
+ * in the character set of the structured data (UTF-8 unless stated), so a
+ * value holding characters that take more than one byte is packed and read
+ * back correctly.
+ * <p>
+ * The same layout is used by field 127.40 (Transaction Reference) and by the
+ * nested values of keys such as Postilion:TM and Postilion:MetaData.
+ */
 public class StructuredData extends LinkedHashMap<String, String>
 {
 
-	/**
-	 * 
-	 */
 	private static final long	serialVersionUID	= -4487506875951903381L;
+
+	public static final Charset	DEFAULT_CHARSET		= Charset.forName("UTF-8");
+
+	private final Charset		charset;
+
+	public StructuredData()
+	{
+		this(DEFAULT_CHARSET);
+	}
+
+	public StructuredData(Charset charset)
+	{
+		this.charset = charset;
+	}
+
+	/**
+	 * Creates structured data from its packed form.
+	 */
+	public StructuredData(String msg) throws Exception
+	{
+		this(DEFAULT_CHARSET);
+		unpack(msg);
+	}
+
+	public Charset getCharset()
+	{
+		return charset;
+	}
 
 	public void unpack(String msg) throws Exception
 	{
 		clear();
-		int offset = 0;
-		while (offset < msg.length())
+		byte[] data = msg.getBytes(charset);
+		int[] offset = new int[] { 0 };
+		while (offset[0] < data.length)
 		{
-			int lengthOfLength = readOneByte(msg, offset);
-			offset++;
-			// We now read the length indicator
-			int lengthIndicator = readLength(msg, offset, lengthOfLength);
-			offset += lengthOfLength;
-			// We now need to read in the data
-			String key = readString(msg, offset, lengthIndicator);
-			offset += key.length();
-
-			// We now read in the value
-			int lengthOfLengthValue = readOneByte(msg, offset);
-			offset++;
-			int lengthIndicatorValue = readLength(msg, offset,
-					lengthOfLengthValue);
-			offset += lengthOfLengthValue;
-
-			String value = readString(msg, offset, lengthIndicatorValue);
-			offset += value.length();
-
+			String key = readElement(data, offset);
+			String value = readElement(data, offset);
 			put(key, value);
 		}
-
 	}
 
-	private String readString(String msg, int offset, int lengthIndicator)
+	private String readElement(byte[] data, int[] offset) throws Exception
 	{
-		String data = msg.substring(offset, offset + lengthIndicator);
-		if (data.getBytes().length > data.length()) {
-			//utf8 characters
-			return msg.substring(offset, offset + lengthIndicator - (data.getBytes().length - data.length()));
+		int lengthOfLength = readNumber(data, offset, 1);
+		if (lengthOfLength == 0)
+			throw new IllegalArgumentException(
+					"Structured data length indicator cannot be zero digits long");
+		int length = readNumber(data, offset, lengthOfLength);
+		if (offset[0] + length > data.length)
+			throw new IllegalArgumentException(
+					"Structured data element runs past the end of the data");
+		String element = new String(data, offset[0], length, charset);
+		offset[0] += length;
+		return element;
+	}
+
+	private int readNumber(byte[] data, int[] offset, int digits)
+	{
+		if (offset[0] + digits > data.length)
+			throw new IllegalArgumentException(
+					"Structured data length runs past the end of the data");
+		int number = 0;
+		for (int i = 0; i < digits; i++)
+		{
+			int digit = data[offset[0] + i] - '0';
+			if (digit < 0 || digit > 9)
+				throw new IllegalArgumentException(
+						"Structured data length is not numeric");
+			number = number * 10 + digit;
 		}
-		return data;
-	}
-
-	private int readLength(String msg, int offset, int lengthOfLength)
-	{
-		String data = msg.substring(offset, offset + lengthOfLength);
-		return Integer.parseInt(data);
-	}
-
-	private int readOneByte(String msg, int offset) throws Exception
-	{
-		String data = msg.substring(offset, offset + 1);
-		return Integer.parseInt(data);
+		offset[0] += digits;
+		return number;
 	}
 
 	public String toMsg() throws Exception
 	{
-		StringBuilder sb = new StringBuilder();
-		if (size() > 0)
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		for (java.util.Map.Entry<String, String> entry : this.entrySet())
 		{
-			for (java.util.Map.Entry<String, String> entries : this.entrySet())
-			{
-				String key = entries.getKey();
-				String value = entries.getValue();
-
-				sb.append(getLengthOfLength(key));
-				sb.append(getLength(key));
-				sb.append(key);
-				sb.append(getLengthOfLength(value));
-				sb.append(getLength(value));
-				sb.append(value);
-			}
+			writeElement(out, entry.getKey());
+			writeElement(out, entry.getValue());
 		}
-		return sb.toString();
+		return new String(out.toByteArray(), charset);
 	}
 
-	private int getLength(String key)
+	private void writeElement(ByteArrayOutputStream out, String element)
+			throws Exception
 	{
-		return key.length();
+		byte[] data = (element == null ? "" : element).getBytes(charset);
+		String length = Integer.toString(data.length);
+		out.write(Integer.toString(length.length()).getBytes("US-ASCII"));
+		out.write(length.getBytes("US-ASCII"));
+		out.write(data);
 	}
 
-	private int getLengthOfLength(String key)
+	/**
+	 * Returns the value of a key whose value is itself structured data, such
+	 * as Postilion:TM, Postilion:MetaData or the Postilion:Token keys.
+	 * 
+	 * @return the nested structured data, or null if the key is not present
+	 */
+	public StructuredData getNested(String key) throws Exception
 	{
-		int length = key.length();
-		String lenStr = Integer.toString(length);
-		return lenStr.length();
+		String value = get(key);
+		if (value == null)
+			return null;
+		StructuredData nested = new StructuredData(charset);
+		nested.unpack(value);
+		return nested;
+	}
+
+	/**
+	 * Stores structured data as the value of a key.
+	 */
+	public void putNested(String key, StructuredData nested) throws Exception
+	{
+		put(key, nested.toMsg());
 	}
 
 	@Override
 	public String toString()
 	{
 		StringBuilder sb = new StringBuilder();
-		if (size() > 0)
+		for (java.util.Map.Entry<String, String> entry : this.entrySet())
 		{
-			for (java.util.Map.Entry<String, String> entries : this.entrySet())
-			{
-				String key = entries.getKey();
-				String value = entries.getValue();
-				sb.append("\t\t[").append(key).append("] - [").append(value)
-						.append("]").append("\n");
-			}
+			if (sb.length() > 0)
+				sb.append(System.getProperty("line.separator"));
+			sb.append("[").append(entry.getKey()).append("] = [")
+					.append(entry.getValue()).append("]");
 		}
-
 		return sb.toString();
 	}
 
